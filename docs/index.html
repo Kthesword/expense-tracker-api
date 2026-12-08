@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExpenseTracker API — Production-Ready Expense Management</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --indigo:#6366f1;--pink:#ec4899;--violet:#8b5cf6;
+  --bg:#06060f;--surface:rgba(99,102,241,.08);
+  --glass:rgba(99,102,241,.06);--glass-border:rgba(99,102,241,.15);
+  --text:#ede9fe;--muted:#9b8ec4;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6}
+.bg-mesh{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg-mesh .orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.18;animation:drift 20s ease-in-out infinite}
+.orb.a{width:450px;height:450px;background:var(--indigo);top:-8%;left:-5%}
+.orb.b{width:400px;height:400px;background:var(--pink);bottom:-10%;right:-5%;animation-delay:-7s}
+.orb.c{width:300px;height:300px;background:var(--violet);top:50%;left:60%;animation-delay:-14s}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-30px) scale(1.08)}66%{transform:translate(-30px,40px) scale(.94)}}
+
+.glass-nav{position:fixed;top:0;width:100%;z-index:100;backdrop-filter:blur(20px);background:rgba(6,6,15,.75);border-bottom:1px solid var(--glass-border);padding:.9rem 2rem;display:flex;align-items:center;justify-content:space-between}
+.glass-nav .logo{display:flex;align-items:center;gap:.6rem;font-size:1.3rem;font-weight:700;color:var(--text);text-decoration:none}
+.glass-nav .nav-links{display:flex;gap:1.5rem}
+.glass-nav .nav-links a{color:var(--muted);text-decoration:none;font-size:.9rem;transition:color .2s}
+.glass-nav .nav-links a:hover{color:var(--indigo)}
+
+.hero{padding:8rem 2rem 4rem;text-align:center;max-width:850px;margin:0 auto}
+.hero .badge{display:inline-flex;gap:.5rem;padding:.4rem 1rem;border-radius:99px;background:var(--surface);border:1px solid var(--glass-border);font-size:.75rem;color:var(--pink);letter-spacing:.08em;margin-bottom:1.5rem;text-transform:uppercase;font-weight:600}
+.hero h1{font-size:3rem;font-weight:800;line-height:1.1;margin-bottom:1rem}
+.hero h1 .gradient-text{background:linear-gradient(135deg,var(--indigo),var(--pink),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.1rem;color:var(--muted);max-width:580px;margin:0 auto 2rem}
+.hero .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+.tag{padding:.3rem .8rem;border-radius:99px;font-size:.75rem;font-weight:600;border:1px solid}
+.tag.in{background:rgba(99,102,241,.12);color:var(--indigo);border-color:rgba(99,102,241,.25)}
+.tag.pk{background:rgba(236,72,153,.12);color:var(--pink);border-color:rgba(236,72,153,.25)}
+.tag.vi{background:rgba(139,92,246,.12);color:var(--violet);border-color:rgba(139,92,246,.25)}
+
+/* endpoints */
+.endpoints{max-width:800px;margin:3rem auto;padding:0 2rem}
+.endpoints h2{font-size:1.8rem;font-weight:700;text-align:center;margin-bottom:1.5rem}
+.ep-grid{display:grid;gap:.8rem}
+.ep-card{backdrop-filter:blur(12px);background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;padding:1rem 1.4rem;display:flex;align-items:center;gap:1rem}
+.ep-method{font-family:'Fira Code',monospace;font-size:.75rem;font-weight:700;padding:.25rem .6rem;border-radius:6px;min-width:60px;text-align:center}
+.ep-method.get{background:rgba(16,185,129,.15);color:#10b981}
+.ep-method.post{background:rgba(99,102,241,.15);color:var(--indigo)}
+.ep-method.put{background:rgba(251,191,36,.15);color:#fbbf24}
+.ep-method.del{background:rgba(244,63,94,.15);color:#f43f5e}
+.ep-path{font-family:'Fira Code',monospace;font-size:.85rem;color:var(--text)}
+.ep-desc{font-size:.8rem;color:var(--muted);margin-left:auto}
+
+.features{max-width:950px;margin:0 auto 4rem;padding:0 2rem}
+.features h2{font-size:1.8rem;font-weight:700;text-align:center;margin-bottom:1.5rem}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.2rem}
+.glass-card{backdrop-filter:blur(12px);background:var(--glass);border:1px solid var(--glass-border);border-radius:16px;padding:1.5rem;transition:transform .25s,border-color .25s}
+.glass-card:hover{transform:translateY(-4px);border-color:rgba(99,102,241,.35)}
+.glass-card .icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:.8rem;font-size:1.3rem}
+.glass-card .icon.i{background:rgba(99,102,241,.15);color:var(--indigo)}
+.glass-card .icon.p{background:rgba(236,72,153,.15);color:var(--pink)}
+.glass-card .icon.v{background:rgba(139,92,246,.15);color:var(--violet)}
+.glass-card h3{font-size:1.05rem;margin-bottom:.4rem}
+.glass-card p{font-size:.88rem;color:var(--muted);line-height:1.5}
+
+.tech-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;max-width:700px;margin:0 auto 4rem;padding:0 2rem}
+.tech-tag{padding:.4rem 1rem;border-radius:8px;font-size:.8rem;background:var(--surface);border:1px solid var(--glass-border);color:var(--muted);font-weight:500}
+
+footer{text-align:center;padding:3rem 2rem;color:var(--muted);font-size:.82rem;border-top:1px solid var(--glass-border)}
+
+.chat-fab{position:fixed;bottom:1.5rem;right:1.5rem;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--indigo),var(--pink));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(99,102,241,.35);z-index:200;transition:transform .2s;animation:fabPulse 3s ease-in-out infinite}
+.chat-fab:hover{transform:scale(1.1)}
+.chat-fab svg{width:26px;height:26px;fill:#fff}
+@keyframes fabPulse{0%,100%{box-shadow:0 4px 24px rgba(99,102,241,.35)}50%{box-shadow:0 4px 32px rgba(99,102,241,.55)}}
+.chat-window{position:fixed;bottom:5.5rem;right:1.5rem;width:370px;max-height:500px;border-radius:16px;backdrop-filter:blur(20px);background:rgba(6,6,15,.92);border:1px solid var(--glass-border);z-index:200;display:none;flex-direction:column;overflow:hidden;animation:chatUp .3s ease}
+@keyframes chatUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.chat-header{padding:.8rem 1rem;border-bottom:1px solid var(--glass-border);display:flex;justify-content:space-between;align-items:center}
+.chat-header h4{font-size:.95rem;background:linear-gradient(135deg,var(--indigo),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.chat-header button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.2rem}
+.chat-msgs{flex:1;overflow-y:auto;padding:.8rem;display:flex;flex-direction:column;gap:.5rem;max-height:340px}
+.msg-bot,.msg-user{padding:.6rem .9rem;border-radius:12px;font-size:.85rem;max-width:85%;line-height:1.45}
+.msg-bot{background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.15);align-self:flex-start}
+.msg-user{background:rgba(236,72,153,.12);border:1px solid rgba(236,72,153,.2);align-self:flex-end}
+.chat-suggestions{display:flex;flex-wrap:wrap;gap:.4rem;padding:0 .8rem .5rem}
+.chat-suggestions button{background:var(--surface);border:1px solid var(--glass-border);color:var(--pink);font-size:.72rem;padding:.3rem .7rem;border-radius:99px;cursor:pointer;transition:background .2s}
+.chat-suggestions button:hover{background:rgba(99,102,241,.15)}
+.chat-input-row{display:flex;border-top:1px solid var(--glass-border);padding:.5rem}
+.chat-input-row input{flex:1;background:transparent;border:none;color:var(--text);padding:.5rem;font-size:.85rem;outline:none}
+.chat-input-row button{background:linear-gradient(135deg,var(--indigo),var(--pink));border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.chat-input-row button svg{width:16px;height:16px;fill:#fff}
+
+@media(max-width:600px){
+  .hero h1{font-size:2rem}
+  .glass-nav .nav-links{display:none}
+  .chat-window{width:calc(100% - 2rem);right:1rem}
+  .ep-desc{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-mesh"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+
+<nav class="glass-nav">
+  <a href="#" class="logo">💸 ExpenseTracker</a>
+  <div class="nav-links">
+    <a href="#endpoints">API</a>
+    <a href="#features">Features</a>
+    <a href="https://expense-tracker-api-1-lwit.onrender.com" target="_blank">Live API</a>
+    <a href="https://github.com/kalid-bee/expense-tracker-api">GitHub</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="badge">Go · Gin · GORM · PostgreSQL · JWT</div>
+  <h1>Expense<br><span class="gradient-text">Tracker API</span></h1>
+  <p>Production-ready RESTful API with JWT authentication, date filtering, category management, and multi-tenant isolation. Deployed live on Render.</p>
+  <div class="tags">
+    <span class="tag in">JWT Auth</span>
+    <span class="tag pk">CRUD Expenses</span>
+    <span class="tag vi">Date Filtering</span>
+    <span class="tag in">Multi-Tenant</span>
+    <span class="tag pk">Deployed on Render</span>
+  </div>
+</section>
+
+<section class="endpoints" id="endpoints">
+  <h2>API Endpoints</h2>
+  <div class="ep-grid">
+    <div class="ep-card"><span class="ep-method post">POST</span><span class="ep-path">/signup</span><span class="ep-desc">Register new user</span></div>
+    <div class="ep-card"><span class="ep-method post">POST</span><span class="ep-path">/login</span><span class="ep-desc">Get JWT token</span></div>
+    <div class="ep-card"><span class="ep-method post">POST</span><span class="ep-path">/expenses</span><span class="ep-desc">Create expense</span></div>
+    <div class="ep-card"><span class="ep-method get">GET</span><span class="ep-path">/expenses</span><span class="ep-desc">List expenses (filterable)</span></div>
+    <div class="ep-card"><span class="ep-method get">GET</span><span class="ep-path">/expenses/:id</span><span class="ep-desc">Get single expense</span></div>
+    <div class="ep-card"><span class="ep-method put">PUT</span><span class="ep-path">/expenses/:id</span><span class="ep-desc">Update expense</span></div>
+    <div class="ep-card"><span class="ep-method del">DELETE</span><span class="ep-path">/expenses/:id</span><span class="ep-desc">Delete expense</span></div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <h2>Features</h2>
+  <div class="feature-grid">
+    <div class="glass-card"><div class="icon i">🔐</div><h3>JWT Authentication</h3><p>User registration and login with HS256 JWT tokens. Passwords hashed with bcrypt for maximum security.</p></div>
+    <div class="glass-card"><div class="icon p">📊</div><h3>Smart Filtering</h3><p>Filter expenses by past week, month, 3 months, custom date ranges, or by category — all via query parameters.</p></div>
+    <div class="glass-card"><div class="icon v">🏷️</div><h3>Category Management</h3><p>Organize expenses into 6 categories: Food, Leisure, Electronics, Utilities, Clothing, and Health.</p></div>
+    <div class="glass-card"><div class="icon i">🔒</div><h3>Multi-Tenant Isolation</h3><p>Expenses strictly scoped by authenticated user_id. Accessing another user's data returns 404 — not 403.</p></div>
+    <div class="glass-card"><div class="icon p">🚀</div><h3>Live on Render</h3><p>Deployed and running on Render with PostgreSQL. Docker-ready with Dockerfile and render.yaml included.</p></div>
+    <div class="glass-card"><div class="icon v">📬</div><h3>Postman Collection</h3><p>Includes a full Postman collection for testing all endpoints with pre-configured requests and auth.</p></div>
+  </div>
+</section>
+
+<div class="tech-row">
+  <span class="tech-tag">Go 1.22+</span>
+  <span class="tech-tag">Gin Framework</span>
+  <span class="tech-tag">GORM</span>
+  <span class="tech-tag">PostgreSQL</span>
+  <span class="tech-tag">JWT HS256</span>
+  <span class="tech-tag">bcrypt</span>
+  <span class="tech-tag">Docker</span>
+  <span class="tech-tag">Render</span>
+</div>
+
+<footer>
+  <p>ExpenseTracker API &bull; Built by <a href="https://github.com/kalid-bee" style="color:var(--indigo);text-decoration:none">kalid-bee</a> &bull; <a href="https://roadmap.sh/projects/expense-tracker-api" style="color:var(--pink);text-decoration:none">roadmap.sh project</a></p>
+</footer>
+
+<button class="chat-fab" onclick="toggleChat()" aria-label="Open chat">
+  <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+</button>
+<div class="chat-window" id="chatWin">
+  <div class="chat-header">
+    <h4>💸 ExpenseTracker Assistant</h4>
+    <button onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-suggestions" id="chatSug"></div>
+  <div class="chat-input-row">
+    <input id="chatIn" placeholder="Ask about the API..." onkeydown="if(event.key==='Enter')send()">
+    <button onclick="send()"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+  </div>
+</div>
+
+<script>
+(function(){
+const K=[
+{k:["hello","hi","hey","help"],a:"Hi! I'm the ExpenseTracker API assistant. Ask me about endpoints, authentication, filtering, deployment, or how to get started!"},
+{k:["what","about","expense","tracker"],a:"ExpenseTracker API is a production-ready RESTful API for managing personal expenses. Built with Go, Gin, GORM, PostgreSQL, and JWT auth. It's deployed live on Render."},
+{k:["feature","capabilities"],a:"Features: JWT authentication with bcrypt passwords, full expense CRUD, date filtering (week/month/3months/custom), category filtering, multi-tenant user isolation, Docker support, and live deployment on Render."},
+{k:["auth","login","signup","register","jwt","token"],a:"POST /signup creates a new account (email + password). POST /login returns a JWT token. Include the token as 'Authorization: Bearer <token>' in all /expenses requests. Passwords are hashed with bcrypt."},
+{k:["endpoint","route","api","url","path"],a:"Endpoints: POST /signup, POST /login, POST /expenses (create), GET /expenses (list with filters), GET /expenses/:id (single), PUT /expenses/:id (update), DELETE /expenses/:id (remove). All expense routes require JWT auth."},
+{k:["filter","date","week","month","range","custom"],a:"Filter expenses via query params: ?filter=week (past 7 days), ?filter=month (past 30 days), ?filter=3months (past 90 days), ?filter=custom&start=YYYY-MM-DD&end=YYYY-MM-DD for custom ranges."},
+{k:["category","categories","type","food","leisure"],a:"Supported categories: Food, Leisure, Electronics, Utilities, Clothing, Health. Filter by category: GET /expenses?category=Food. Each expense must belong to one of these categories."},
+{k:["multi","tenant","isolation","security","scope"],a:"Multi-tenant isolation: expenses are strictly scoped by authenticated user_id. If you try to access, update, or delete another user's expense, you get a 404 Not Found — the system acts as if it doesn't exist."},
+{k:["setup","install","run","start","env"],a:"1) Copy .env.example to .env, set DATABASE_URL, JWT_SECRET, PORT. 2) Run: go run ./cmd/api (or Docker). The server auto-migrates the database with GORM. Live at localhost:8080."},
+{k:["deploy","render","docker","live","production"],a:"Deployed on Render with the included render.yaml and Dockerfile. Live URL: https://expense-tracker-api-1-lwit.onrender.com. Docker support included for containerized deployment."},
+{k:["tech","stack","technology","go","gin","gorm"],a:"Tech stack: Go 1.22+ (backend), Gin (HTTP framework), GORM (ORM), PostgreSQL (database), JWT HS256 (auth), bcrypt (password hashing), Docker (containerization), Render (deployment)."},
+{k:["postman","test","collection"],a:"A full Postman collection (postman_collection.json) is included with pre-configured requests for all endpoints — signup, login, CRUD expenses — ready for testing."},
+{k:["structure","project","file","folder"],a:"Structure: cmd/api/ (server entrypoint), internal/ (business logic including auth, expense handlers, middleware, models, database), Dockerfile, render.yaml, go.mod/go.sum."},
+{k:["developer","who","built","created","roadmap"],a:"Built by kalid-bee as a solution to the roadmap.sh Expense Tracker API project. Demonstrates Go API development, authentication, database design, filtering, and cloud deployment."},
+{k:["expense","create","add","new"],a:"POST /expenses with JSON body: {\"amount\": 25.50, \"description\": \"Lunch\", \"category\": \"Food\"}. Requires JWT auth header. The expense is automatically scoped to your user account."}
+];
+const S=["What is this API?","How do I authenticate?","What filters are available?","How is it deployed?"];
+const msgs=document.getElementById('chatMsgs'),inp=document.getElementById('chatIn'),sug=document.getElementById('chatSug');
+function addMsg(t,c){const d=document.createElement('div');d.className=c;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight}
+function renderSug(){sug.innerHTML='';S.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{inp.value=s;send()};sug.appendChild(b)})}
+function find(q){q=q.toLowerCase();let best=null,bs=0;K.forEach(e=>{let s=0;e.k.forEach(k=>{if(q.includes(k))s++});if(s>bs){bs=s;best=e.a}});return best||"I can help with the ExpenseTracker API — endpoints, authentication, filtering, deployment, and more. Try asking about one of those topics!"}
+window.toggleChat=function(){const w=document.getElementById('chatWin');if(w.style.display==='flex'){w.style.display='none'}else{w.style.display='flex';if(!msgs.children.length){addMsg("Welcome! 💸 Ask me anything about the ExpenseTracker API — endpoints, auth, filtering, or deployment.","msg-bot");renderSug()}}};
+window.send=function(){const v=inp.value.trim();if(!v)return;addMsg(v,'msg-user');inp.value='';sug.innerHTML='';setTimeout(()=>{addMsg(find(v),'msg-bot');renderSug()},400)};
+})();
+</script>
+</body>
+</html>
